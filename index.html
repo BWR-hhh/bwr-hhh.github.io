@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wenrui Bao</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fafbfc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314857e' stroke-width='1.6'%3E%3Ccircle cx='12' cy='12' r='2.6'/%3E%3Ccircle cx='12' cy='12' r='6.3'/%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3C/svg%3E">
+<script>
+  // 在首次绘制前定好深浅色，避免闪一下
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('hp:theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') {
+      t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="intro">
+<a class="skip" href="#main" data-i18n="skip"></a>
+
+<div class="shell">
+  <aside class="rail">
+    <a class="brand" href="#top" id="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="6.3"/><circle cx="12" cy="12" r="10"/></svg>
+      <span class="brand-name" id="brandName"></span>
+    </a>
+
+    <nav class="toc" id="toc">
+      <span class="toc-bar" aria-hidden="true"></span>
+      <a href="#research" data-sec="research" data-i18n="research"></a>
+      <a href="#about" data-sec="about" data-i18n="about"></a>
+      <a href="#papers" data-sec="papers" data-i18n="papers"></a>
+      <a href="#experience" data-sec="experience" data-i18n="experience"></a>
+      <a href="#education" data-sec="education" data-i18n="education"></a>
+      <a href="#news" data-sec="news" data-i18n="news"></a>
+    </nav>
+
+    <div class="controls">
+      <button class="cmdk" id="openPalette" type="button">
+        <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+        <span data-i18n="search"></span>
+        <kbd id="kbdK"></kbd>
+      </button>
+      <button class="icon-btn" id="themeBtn" type="button">
+        <svg class="i sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1"/></svg>
+        <svg class="i moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.4 9.6A5.6 5.6 0 0 1 6.4 2.6a5.6 5.6 0 1 0 7 7Z"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header class="hero" id="top">
+      <div class="eyebrow" id="eyebrow"></div>
+      <div class="hero-row">
+        <div class="hero-text">
+          <h1 id="name"></h1>
+          <p class="role" id="role"></p>
+          <p class="statement" id="statement"></p>
+          <div class="links" id="links"></div>
+        </div>
+        <div class="hero-side" id="heroSide">
+          <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+          <div class="hero-photo" id="heroPhoto" hidden></div>
+          <div class="photo-band" id="photoBand" aria-hidden="true"></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="research" id="research" aria-labelledby="h-research">
+      <h2 class="sr-only" id="h-research" data-i18n="research"></h2>
+      <figure class="fig">
+        <div class="plate">
+          <div class="landscape" id="landscape">
+            <canvas id="field" aria-hidden="true"></canvas>
+            <svg class="traj" id="traj" aria-hidden="true"></svg>
+            <div class="marks" id="marks"></div>
+            <div class="fig-tip" id="figTip" aria-hidden="true"></div>
+          </div>
+          <div class="plate-foot" id="figKey" aria-hidden="true"></div>
+        </div>
+        <figcaption id="figCap"></figcaption>
+      </figure>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="h-about">
+      <div class="section-head">
+        <span class="sec-mark" data-mark="about" aria-hidden="true"></span>
+        <h2 id="h-about" data-i18n="about"></h2>
+        <div class="aside">
+          <button class="aside-btn" id="copyBio" type="button">
+            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>
+            <span data-i18n="copyBioShort"></span>
+          </button>
+        </div>
+      </div>
+      <div class="bio" id="bio"></div>
+    </section>
+
+    <section class="section" id="papers" aria-labelledby="h-papers">
+      <div class="section-head">
+        <span class="sec-mark" data-mark="papers" aria-hidden="true"></span>
+        <h2 id="h-papers" data-i18n="papers"></h2>
+        <div class="aside" id="papersAside"></div>
+      </div>
+      <div class="toolbar" id="toolbar"></div>
+      <div id="paperList"></div>
+    </section>
+
+    <section class="section" id="experience" aria-labelledby="h-experience">
+      <div class="section-head"><span class="sec-mark" data-mark="experience" aria-hidden="true"></span><h2 id="h-experience" data-i18n="experience"></h2></div>
+      <div class="rows" id="xpList"></div>
+    </section>
+
+    <section class="section" id="education" aria-labelledby="h-education">
+      <div class="section-head"><span class="sec-mark" data-mark="education" aria-hidden="true"></span><h2 id="h-education" data-i18n="education"></h2></div>
+      <div class="rows" id="eduList"></div>
+    </section>
+
+    <section class="section" id="news" aria-labelledby="h-news">
+      <div class="section-head"><span class="sec-mark" data-mark="news" aria-hidden="true"></span><h2 id="h-news" data-i18n="news"></h2></div>
+      <div class="rows" id="newsList"></div>
+      <button class="more" id="newsMore" type="button"></button>
+    </section>
+
+    <div class="foot-art" id="footArt" aria-hidden="true"></div>
+    <footer class="foot" id="foot"></footer>
+  </main>
+</div>
+
+<dialog class="palette" id="palette">
+  <div class="pal">
+    <label class="pal-input">
+      <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+      <input id="palInput" type="text" autocomplete="off" spellcheck="false">
+      <kbd>esc</kbd>
+    </label>
+    <div class="pal-list" id="palList" role="listbox"></div>
+    <div class="pal-foot" id="palFoot"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">This page needs JavaScript.</p></noscript>
+
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
