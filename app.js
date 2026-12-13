@@ -50,11 +50,19 @@
   const t = v => (v == null ? '' : (typeof v === 'string' || Array.isArray(v) ? v : (v.en != null ? v.en : '')));
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // 支持 [文字](网址) 和 *强调*
+  // 支持 [文字](网址)、**加粗**、*斜体*，以及 {方向id|文字}：把这几个字染成那个研究方向的颜色
   const fmt = s => esc(s)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, a, b) => '<a class="link" href="' + b + '"' + (/^https?:/.test(b) ? ' target="_blank" rel="noopener"' : '') + '>' + a + '</a>')
+    .replace(/\{([\w-]+)\|([^}]+)\}/g, (m, id, txt) => (S.themes || []).some(th => th.id === id)
+      ? '<button class="kw" type="button" data-theme="' + id + '" style="--c:' + themeVar(id) + '">' + txt + '</button>'
+      : txt)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
-  const plain = s => String(s).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1').replace(/\*([^*]+)\*/g, '$1');
+  const plain = s => String(s)
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1')
+    .replace(/\{[\w-]+\|([^}]+)\}/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1');
 
   const svg = (d, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 16 16" aria-hidden="true">' + d + '</svg>';
   const ICON = {
@@ -509,7 +517,7 @@
     const themes = S.themes || [];
     const N = Math.max(1, themes.length);
     const narrow = W < 560;
-    const H = narrow ? Math.round(Math.max(300, W * (0.34 * N + 0.12))) : Math.round(Math.min(380, Math.max(280, W * 0.45)));
+    const H = narrow ? Math.round(Math.max(300, W * (0.34 * N + 0.12))) : Math.round(Math.min(410, Math.max(280, W * 0.45)));
     el.style.aspectRatio = 'auto';
     el.style.height = H + 'px';
     land.W = W; land.H = H;
@@ -941,6 +949,12 @@
     legend.addEventListener('click', e => { const b = e.target.closest('.theme'); if (b) setFilter(b.dataset.theme, true); });
     legend.addEventListener('pointerover', e => { const b = e.target.closest('.theme'); if (b) setEmph(b.dataset.theme); });
     legend.addEventListener('pointerout', e => { if (e.target.closest('.theme')) setEmph(state.filter === 'all' ? null : state.filter); });
+
+    // 文字里染了方向色的关键词，和图例是同一套动作：悬停时地形图上对应的山亮起来，点击筛出这个方向的论文
+    const mainEl = $('#main');
+    mainEl.addEventListener('click', e => { const k = e.target.closest('.kw'); if (k) setFilter(k.dataset.theme, true); });
+    mainEl.addEventListener('pointerover', e => { const k = e.target.closest('.kw'); if (k) setEmph(k.dataset.theme); });
+    mainEl.addEventListener('pointerout', e => { if (e.target.closest('.kw')) setEmph(state.filter === 'all' ? null : state.filter); });
 
     // 地形图上的点和方向标签
     const marks = $('#marks');

@@ -30,7 +30,7 @@
 
   --ease: cubic-bezier(.2, .7, .2, 1);
   --rail: 184px;
-  --col: 800px;
+  --col: 980px;
   color-scheme: light;
 }
 
@@ -172,7 +172,7 @@ main { min-width: 0; padding-block: 56px 64px; }
 
 /* 头像：在 content.js 里填了 photo 才会出现 */
 /* 有照片时：点阵让位，照片下面对齐放两排小色块，和页脚的色带是同一个图案 */
-.hero-side.has-photo { width: 192px; margin-top: 34px; }
+.hero-side.has-photo { width: 192px; margin-top: 32px; }
 .hero-side.has-photo .hero-art { display: none; }
 .hero-photo img, .hero-photo .ph { display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: 0 0 0 1px var(--line), var(--shadow-sm); }
 .hero-photo img { object-fit: cover; background: var(--surface); }
@@ -200,15 +200,27 @@ main { min-width: 0; padding-block: 56px 64px; }
 .status i::after { content: ""; position: absolute; inset: -4px; border: 1px solid var(--ok); border-radius: 50%; opacity: 0; animation: ping 2.8s var(--ease) infinite; }
 @keyframes ping { 0% { transform: scale(.45); opacity: .8; } 70%, 100% { transform: scale(1.3); opacity: 0; } }
 
-h1 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; margin-top: 30px; font: 500 clamp(46px, 6.4vw, 78px)/1.04 var(--serif); letter-spacing: -.022em; }
+h1 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; margin-top: 26px; font: 500 clamp(36px, 3.6vw, 46px)/1.1 var(--serif); letter-spacing: -.014em; }
 h1 .alt { font: 400 clamp(16px, 1.6vw, 19px)/1.4 var(--sans); letter-spacing: 0; color: var(--ink-3); }
 
 /* 身份和学校之间用一个圆点隔开；一行放不下时学校整个换到下一行，行首不留圆点 */
-.role { display: flex; flex-wrap: wrap; column-gap: 22px; margin-top: 14px; overflow: hidden; font-size: 17.5px; color: var(--ink-2); }
+.role { display: flex; flex-wrap: wrap; column-gap: 22px; margin-top: 12px; overflow: hidden; font-size: 17.5px; color: var(--ink-2); }
 .role span { position: relative; }
 .role span::before { content: "·"; position: absolute; left: -14px; }
-.statement { max-width: 22em; margin-top: 24px; font: 400 clamp(24px, 2.6vw, 30px)/1.4 var(--serif); letter-spacing: -.005em; text-wrap: balance; }
+.statement { max-width: 24em; margin-top: 20px; font: 400 clamp(21px, 1.9vw, 24px)/1.45 var(--serif); letter-spacing: -.003em; text-wrap: balance; }
 .statement em { font-style: italic; }
+
+/* 文字里的关键词：染成它所属研究方向的颜色并加重。悬停时出一条下划线，地形图上对应的山也会亮 */
+.kw {
+  display: inline;
+  color: color-mix(in srgb, var(--c) 84%, var(--ink));
+  font-weight: 600;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size .35s var(--ease);
+}
+.kw:hover, .kw:focus-visible { background-size: 100% 1.5px; }
+.statement .kw { font-weight: 500; }
+.bio strong, .tldr strong, .row strong, .theme strong { font-weight: 600; color: var(--ink); }
 
 /* 联系方式：邮箱是一颗按钮（点一下复制），其余是文字链接 */
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 30px; font-size: 16.5px; }
@@ -274,7 +286,7 @@ h1 .alt { font: 400 clamp(16px, 1.6vw, 19px)/1.4 var(--sans); letter-spacing: 0;
 .aside-btn svg.i { width: 14px; height: 14px; }
 .aside-btn:hover { color: var(--ink); }
 
-.bio { max-width: 40em; font-size: 18px; line-height: 1.75; color: var(--ink); }
+.bio { max-width: 45em; font-size: 18px; line-height: 1.75; color: var(--ink); }
 .bio p + p { margin-top: .9em; }
 @keyframes fade { from { opacity: 0; } }
 

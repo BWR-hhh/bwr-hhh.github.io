@@ -1,7 +1,8 @@
 /* ============================================================
    主页的全部内容都在这个文件里。改这里就行，不用碰其他文件。
 
-   - 文字里可以用 *星号* 表示强调，用 [文字](网址) 插入链接。
+   - 文字里可以用 **两个星号** 加粗，用 *一个星号* 变斜体，用 [文字](网址) 插入链接。
+   - 用 {方向id|文字} 把几个字染成某个研究方向的颜色，比如 {agents|agents}；方向 id 就是下面 themes 里的 id。
    - 某一节的列表留空（比如 news: []），那一节就不会显示。
    ============================================================ */
 
@@ -21,7 +22,7 @@ window.SITE = {
   affiliation: "University of Central Florida",
 
   // 名字下面最显眼的一句话
-  statement: "I make foundation models faster, and put them to work in *agents and robots*.",
+  statement: "I make {models|foundation models} faster, and put them to work in {agents|agents} and {robotics|robots}.",
 
   // 名字上方的状态提示（带一个绿色小圆点）：status 是加粗的那半句，statusDetail 是后面的补充说明。
   // 不需要就把 status 留空 ""
@@ -38,7 +39,7 @@ window.SITE = {
   ],
 
   // 自我介绍，访客可以一键复制。想分成几段就写成数组：bio: ["第一段", "第二段"]
-  bio: "I'm a PhD student in Computer Science at the University of Central Florida, where I work with Prof. Yuzhang Shang in the EXceL-Lab. My research covers agents, foundation models and robotics: LLM agents that collaborate and direct robot policies, faster decoding for diffusion LLMs, and vision-language-action and world-action models for robots. Before UCF I received an MSc in Artificial Intelligence from Nanyang Technological University and a BSc in Computer Science, with First Class Honours, from The Chinese University of Hong Kong.",
+  bio: "I'm a PhD student in Computer Science at the **University of Central Florida**, where I work with **Prof. Yuzhang Shang** in the EXceL-Lab. My research covers {agents|agents}, {models|foundation models} and {robotics|robotics}: LLM agents that collaborate and direct robot policies, faster decoding for diffusion LLMs, and vision-language-action and world-action models for robots. Before UCF I received an MSc in Artificial Intelligence from Nanyang Technological University and a BSc in Computer Science, with First Class Honours, from The Chinese University of Hong Kong.",
 
   // 研究方向。每个方向在地形图上是一座"山"，论文用 themes 字段归到方向里。
   // 一篇论文可以属于两个方向：如果两个方向在图上相邻，它落在两山之间；否则落在写在前面的那个方向上。
