@@ -41,8 +41,6 @@
       g_nav: 'Go to', g_papers: 'Papers', g_actions: 'Actions', g_links: 'Links',
       noResult: 'Nothing matches',
       k_select: 'select', k_run: 'open', k_close: 'close', k_search: 'Search', k_theme: 'Theme',
-      figLabel: 'Fig. 1',
-      figCap: 'A map of my research. Each hill is a direction, taller where there are more papers.',
       keyPaper: 'Paper', keySel: 'Selected', keyOrder: (a, b) => 'Order of publication, ' + a + ' → ' + b,
       keyHint: 'Click a dot to open'
     }
@@ -222,7 +220,6 @@
         '<span class="go">' + esc(u('nPapers')(n)) + ICON.right + '</span></button>';
     }).join('');
     const ys = S.papers.map(p => p.year);
-    $('#figCap').innerHTML = '<b>' + esc(u('figLabel')) + '</b>' + esc(u('figCap'));
     // 图版下沿的图例：空心点、实心点、连线各是什么意思
     $('#figKey').innerHTML =
       '<span><i class="k"></i>' + esc(u('keyPaper')) + '</span>' +
