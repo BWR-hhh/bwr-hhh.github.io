@@ -897,7 +897,7 @@
     syncSections();
     doc.title = t(S.name) + (t(S.role) ? ' · ' + t(S.role) : '');
     const md = $('meta[name="description"]');
-    if (md) md.content = plain(t(S.statement));
+    if (md && !md.content) md.content = plain(t(S.statement));   // index.html 里已经写了介绍就用那一句
 
     $$('[data-i18n]').forEach(el => { el.textContent = u(el.dataset.i18n); });
     $('#brandName').textContent = t(S.name);
