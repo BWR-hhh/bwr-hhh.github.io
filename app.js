@@ -41,8 +41,7 @@
       g_nav: 'Go to', g_papers: 'Papers', g_actions: 'Actions', g_links: 'Links',
       noResult: 'Nothing matches',
       k_select: 'select', k_run: 'open', k_close: 'close', k_search: 'Search', k_theme: 'Theme',
-      keyPaper: 'Paper', keySel: 'Selected', keyOrder: (a, b) => 'Order of publication, ' + a + ' → ' + b,
-      keyHint: 'Click a dot to open'
+      keyPaper: 'Paper', keySel: 'Selected', keyHint: 'Click a dot to open'
     }
   };
   const u = k => UI.en[k];
@@ -227,12 +226,10 @@
         '<span class="ds">' + fmt(t(th.desc)) + '</span>' +
         '<span class="go">' + esc(u('nPapers')(n)) + ICON.right + '</span></button>';
     }).join('');
-    const ys = S.papers.map(p => p.year);
-    // 图版下沿的图例：空心点、实心点、连线各是什么意思
+    // 图版下沿的图例：空心点和实心点各是什么意思
     $('#figKey').innerHTML =
       '<span><i class="k"></i>' + esc(u('keyPaper')) + '</span>' +
       '<span><i class="k sel"></i>' + esc(u('keySel')) + '</span>' +
-      '<span><svg viewBox="0 0 22 10"><path d="M1 8.5Q11 -3.5 21 8.5"/></svg>' + esc(u('keyOrder')(Math.min.apply(null, ys), Math.max.apply(null, ys))) + '</span>' +
       '<span class="hint">' + esc(u('keyHint')) + '</span>';
   }
 
@@ -507,8 +504,8 @@
   }
 
   /* ---------- 研究地形图 ---------- */
-  const land = { W: 0, H: 0, sx: 1, sy: 1, centers: [], pts: [], emph: null, played: false };
-  const LEVELS = [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+  const land = { W: 0, H: 0, sx: 1, sy: 1, centers: [], pts: [], emph: null };
+  const LEVELS = [0.2, 0.33, 0.47, 0.63, 0.8];
 
   function layoutLandscape() {
     const el = $('#landscape');
@@ -516,8 +513,13 @@
     if (!W) return false;
     const themes = S.themes || [];
     const N = Math.max(1, themes.length);
-    const narrow = W < 560;
-    const H = narrow ? Math.round(Math.max(300, W * (0.34 * N + 0.12))) : Math.round(Math.min(410, Math.max(280, W * 0.45)));
+    // 三种排法：手机上三座山竖着排；宽屏时图在文字右边，高度对齐左边那三行；其余情况横排、按宽度定高
+    const narrow = W < 430;
+    const side = getComputedStyle($('#research')).gridTemplateColumns.trim().split(/\s+/).length > 1;
+    let H;
+    if (narrow) H = Math.round(Math.max(300, W * (0.34 * N + 0.12)));
+    else if (side) H = Math.round(Math.min(300, Math.max(190, $('#legend').offsetHeight - $('#figKey').offsetHeight - 2)));
+    else H = Math.round(Math.min(330, Math.max(210, W * 0.34)));
     el.style.aspectRatio = 'auto';
     el.style.height = H + 'px';
     land.W = W; land.H = H;
@@ -566,7 +568,7 @@
       const rho = 0.08 + r() * 0.2;
       return { p: p, x: cx + Math.cos(ang) * rho * land.sx, y: cy + Math.sin(ang) * rho * land.sy };
     });
-    const MIN = 30;
+    const MIN = W < 600 ? 24 : 30;
     for (let it = 0; it < 60; it++) {
       for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
         const a = pts[i], b = pts[j];
@@ -600,7 +602,7 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
-  // 用 marching squares 画等高线，线的颜色由附近哪个方向占主导决定
+  // 用 marching squares 画等高线。平时只是一层很淡的灰线；指到某个方向（或筛选它）时，那座山才染上自己的颜色
   function drawField() {
     const cv = $('#field');
     const W = land.W, H = land.H;
@@ -621,52 +623,54 @@
     const rgb = land.centers.map((c, k) => hexToRgb(cs.getPropertyValue('--t' + (k % 5 + 1)).trim() || '#888888'));
     const emphK = land.emph ? land.centers.findIndex(c => c.id === land.emph) : -1;
     const dark = root.dataset.theme === 'dark';
+    const ink = hexToRgb(cs.getPropertyValue('--ink').trim() || '#222222');
+    const hue = emphK >= 0 ? rgb[emphK] : ink;
+    // 这一点有多少属于被指到的那座山，0 到 1
+    const share = (x, y) => {
+      let sum = 0, e = 0;
+      for (let k = 0; k < land.centers.length; k++) { const g = gk(land.centers[k], x, y); sum += g; if (k === emphK) e = g; }
+      return sum ? e / sum : 0;
+    };
 
-    // 先铺底色：每座山一团自己方向的颜色，每越过一条等高线深一层，像分层设色的地形图
-    const tint = doc.createElement('canvas');
-    tint.width = cols; tint.height = rows;
-    const tctx = tint.getContext('2d');
-    const img = tctx.createImageData(cols, rows);
-    const maxA = dark ? 0.30 : 0.21;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const v = f[j * cols + i];
-      let n = 0;
-      while (n < LEVELS.length && v > LEVELS[n]) n++;
-      if (!n) continue;
-      const x = i * cell, y = j * cell;
-      let sum = 0;
-      const w = land.centers.map(c => { const g = gk(c, x, y); sum += g; return g; });
-      sum = sum || 1;
-      let r = 0, g = 0, b = 0;
-      for (let k = 0; k < w.length; k++) { const q = w[k] / sum; r += rgb[k][0] * q; g += rgb[k][1] * q; b += rgb[k][2] * q; }
-      let a = maxA * n / LEVELS.length;
-      if (emphK >= 0) a *= 0.12 + 0.88 * (w[emphK] / sum);
-      const o = (j * cols + i) * 4;
-      img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = Math.round(a * 255);
+    // 被指到的那座山铺一层淡淡的底色，越往山顶越深；平时不铺
+    if (emphK >= 0) {
+      const tint = doc.createElement('canvas');
+      tint.width = cols; tint.height = rows;
+      const tctx = tint.getContext('2d');
+      const img = tctx.createImageData(cols, rows);
+      const maxA = dark ? 0.2 : 0.13;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const v = f[j * cols + i];
+        let n = 0;
+        while (n < LEVELS.length && v > LEVELS[n]) n++;
+        if (!n) continue;
+        const o = (j * cols + i) * 4;
+        img.data[o] = hue[0]; img.data[o + 1] = hue[1]; img.data[o + 2] = hue[2];
+        img.data[o + 3] = Math.round(maxA * (n / LEVELS.length) * share(i * cell, j * cell) * 255);
+      }
+      tctx.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(tint, 0, 0, cols, rows, -cell / 2, -cell / 2, cols * cell, rows * cell);
     }
-    tctx.putImageData(img, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(tint, 0, 0, cols, rows, -cell / 2, -cell / 2, cols * cell, rows * cell);
 
     ctx.lineWidth = 1;
     ctx.lineCap = 'butt';
 
-    const seg = (x1, y1, x2, y2, base) => {
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-      let sum = 0;
-      const w = land.centers.map(c => { const v = gk(c, mx, my); sum += v; return v; });
-      sum = sum || 1;
-      let r = 0, g = 0, b = 0;
-      for (let k = 0; k < w.length; k++) { const q = w[k] / sum; r += rgb[k][0] * q; g += rgb[k][1] * q; b += rgb[k][2] * q; }
-      let alpha = base;
-      if (emphK >= 0) alpha *= 0.14 + 0.86 * (w[emphK] / sum);
-      ctx.strokeStyle = 'rgba(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ',' + alpha.toFixed(3) + ')';
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    };
-
     LEVELS.forEach((L, li) => {
-      const base = (dark ? 0.3 : 0.26) + (li / (LEVELS.length - 1)) * 0.5;
+      const base = (dark ? 0.14 : 0.12) + (li / (LEVELS.length - 1)) * (dark ? 0.14 : 0.12);
+      // 平时整条线一个颜色，一次画完；有方向被指到时，逐段按归属上色
+      const seg = (x1, y1, x2, y2) => {
+        if (emphK < 0) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); return; }
+        const s = share((x1 + x2) / 2, (y1 + y2) / 2);
+        const alpha = base * (0.6 + 2.6 * s);
+        ctx.strokeStyle = 'rgba(' + Math.round(ink[0] + (hue[0] - ink[0]) * s) + ',' + Math.round(ink[1] + (hue[1] - ink[1]) * s) + ',' + Math.round(ink[2] + (hue[2] - ink[2]) * s) + ',' + alpha.toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      };
+      if (emphK < 0) {
+        ctx.strokeStyle = 'rgba(' + ink[0] + ',' + ink[1] + ',' + ink[2] + ',' + base.toFixed(3) + ')';
+        ctx.beginPath();
+      }
       for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
         const a = f[j * cols + i], b = f[j * cols + i + 1], c = f[(j + 1) * cols + i + 1], d = f[(j + 1) * cols + i];
         const idx = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (d > L ? 1 : 0);
@@ -675,92 +679,31 @@
         const tx = x + cell * (L - a) / (b - a), ry = y + cell * (L - b) / (c - b);
         const bx = x + cell * (L - d) / (c - d), ly = y + cell * (L - a) / (d - a);
         switch (idx) {
-          case 1: case 14: seg(x, ly, bx, y + cell, base); break;
-          case 2: case 13: seg(bx, y + cell, x + cell, ry, base); break;
-          case 3: case 12: seg(x, ly, x + cell, ry, base); break;
-          case 4: case 11: seg(tx, y, x + cell, ry, base); break;
-          case 6: case 9: seg(tx, y, bx, y + cell, base); break;
-          case 7: case 8: seg(x, ly, tx, y, base); break;
-          case 5: seg(x, ly, tx, y, base); seg(bx, y + cell, x + cell, ry, base); break;
-          case 10: seg(x, ly, bx, y + cell, base); seg(tx, y, x + cell, ry, base); break;
+          case 1: case 14: seg(x, ly, bx, y + cell); break;
+          case 2: case 13: seg(bx, y + cell, x + cell, ry); break;
+          case 3: case 12: seg(x, ly, x + cell, ry); break;
+          case 4: case 11: seg(tx, y, x + cell, ry); break;
+          case 6: case 9: seg(tx, y, bx, y + cell); break;
+          case 7: case 8: seg(x, ly, tx, y); break;
+          case 5: seg(x, ly, tx, y); seg(bx, y + cell, x + cell, ry); break;
+          case 10: seg(x, ly, bx, y + cell); seg(tx, y, x + cell, ry); break;
         }
       }
+      if (emphK < 0) ctx.stroke();
     });
   }
 
-  // 连线的先后：有 date（"年-月"）按 date 排，没有的排在当年最前面
-  const paperKey = p => p.date || (p.year + '-00');
-  const trajOrder = () => land.pts.slice().sort((a, b) => {
-    const ka = paperKey(a.p), kb = paperKey(b.p);
-    return ka < kb ? -1 : (ka > kb ? 1 : S.papers.indexOf(b.p) - S.papers.indexOf(a.p));
-  });
-
-  // 相邻两篇之间画一段向上拱的弧线，像航线一样跨过山头
-  function arcPath(a, b) {
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const len = Math.hypot(dx, dy) || 1;
-    let nx = -dy / len, ny = dx / len;
-    if (ny > 0) { nx = -nx; ny = -ny; }
-    const bulge = Math.min(54, len * 0.24);
-    return 'M' + a.x.toFixed(1) + ',' + a.y.toFixed(1) +
-      ' Q' + ((a.x + b.x) / 2 + nx * bulge).toFixed(1) + ',' + ((a.y + b.y) / 2 + ny * bulge).toFixed(1) +
-      ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1);
-  }
-
+  // 地形图上的方向标签和论文点
   function renderMarks() {
     if (!land.W) return;
-    const order = trajOrder();
-    const first = order[0], last = order[order.length - 1];
-
     $('#marks').innerHTML =
       land.centers.map((c, k) => {
         const th = S.themes[k];
         return '<button class="basin" type="button" data-theme="' + esc(th.id) + '" aria-pressed="false" style="--c:var(--t' + (k % 5 + 1) + ');left:' + c.cx.toFixed(1) + 'px;top:' + c.ly.toFixed(1) + 'px"><i></i>' + esc(t(th.name)) + '</button>';
       }).join('') +
       land.pts.map(q =>
-        '<button class="pt' + (q.p.selected ? ' sel' : '') + (q === last ? ' now' : '') + '" type="button" data-id="' + esc(q.p.id) + '" aria-label="' + esc(q.p.title + ', ' + q.p.venue + ' ' + q.p.year) + '" style="--c:' + themeVar(q.p.themes[0]) + ';left:' + q.x.toFixed(1) + 'px;top:' + q.y.toFixed(1) + 'px"></button>'
+        '<button class="pt' + (q.p.selected ? ' sel' : '') + '" type="button" data-id="' + esc(q.p.id) + '" aria-label="' + esc(q.p.title + ', ' + q.p.venue + ' ' + q.p.year) + '" style="--c:' + themeVar(q.p.themes[0]) + ';left:' + q.x.toFixed(1) + 'px;top:' + q.y.toFixed(1) + 'px"></button>'
       ).join('');
-
-    // 年份标在离其他点最远的一侧
-    const label = q => {
-      const spots = [[0, 25], [0, -15], [30, 4], [-30, 4]];
-      let best = spots[0], bestD = -1;
-      spots.forEach(s => {
-        const x = q.x + s[0], y = q.y + s[1];
-        if (x < 18 || x > land.W - 18 || y < 12 || y > land.H - 6) return;
-        let dmin = 1e9;
-        land.pts.forEach(o => { if (o !== q) dmin = Math.min(dmin, Math.hypot(o.x - x, o.y - y)); });
-        // 也别贴着方向标签
-        land.centers.forEach(c => { dmin = Math.min(dmin, Math.hypot(Math.max(0, Math.abs(x - c.cx) - 78), Math.max(0, Math.abs(y - c.ly) - 12))); });
-        if (dmin > bestD) { bestD = dmin; best = s; }
-      });
-      return '<text x="' + (q.x + best[0]).toFixed(1) + '" y="' + (q.y + best[1]).toFixed(1) + '">' + q.p.year + '</text>';
-    };
-    const el = $('#traj');
-    el.setAttribute('viewBox', '0 0 ' + land.W + ' ' + land.H);
-    // 连线分段画：越早的越淡，越新的越深，一眼能看出走向，也不会糊成一团
-    const nSeg = Math.max(0, order.length - 1);
-    let segs = '';
-    for (let i = 0; i < nSeg; i++) {
-      segs += '<path d="' + arcPath(order[i], order[i + 1]) + '" pathLength="1" style="stroke-opacity:' + (0.13 + 0.45 * (nSeg > 1 ? i / (nSeg - 1) : 1)).toFixed(2) + '"/>';
-    }
-    el.innerHTML = segs + (first ? label(first) : '') + (last && last !== first ? label(last) : '');
-
-    // 首次进入页面时，连线按时间顺序一段一段画出来，点依次出现
-    if (!land.played && !reduceMotion && doc.visibilityState === 'visible' && el.animate) {
-      const DUR = 2000, DELAY = 300;
-      $$('path', el).forEach((path, i) => {
-        path.style.strokeDasharray = '1';
-        const an = path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: DUR / nSeg, delay: DELAY + i * DUR / nSeg, easing: 'linear', fill: 'backwards' });
-        an.onfinish = () => { path.style.strokeDasharray = ''; };
-      });
-      order.forEach((q, i) => {
-        const pt = $('.pt[data-id="' + q.p.id + '"]');
-        if (pt) pt.animate([{ transform: 'scale(.45)' }, { transform: 'scale(1)' }], { duration: 420, delay: DELAY + (order.length > 1 ? i / (order.length - 1) : 0) * DUR * 0.92, easing: 'cubic-bezier(.2,.9,.3,1.3)', fill: 'backwards' });
-      });
-      $$('text', el).forEach((tx, i) => tx.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: DELAY + (i ? DUR : 100), fill: 'backwards' }));
-    }
-    land.played = true;
   }
 
   function setEmph(id) {
@@ -1033,18 +976,19 @@
 
     window.addEventListener('scroll', spy, { passive: true });
 
-    // 宽度变化时重排地形图
-    let lastW = 0, raf = 0;
+    // 图的宽度变了，或者左边那三行文字的高度变了（比如字体加载完、换行变了），就重排地形图
+    const sizeKey = () => $('#landscape').clientWidth + 'x' + $('#legend').offsetHeight;
+    let lastKey = '', raf = 0;
     const onResize = () => {
-      const w = $('#landscape').clientWidth;
-      if (w === lastW) return;
-      lastW = w;
+      const k = sizeKey();
+      if (k === lastKey) return;
+      lastKey = k;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => { refreshLandscape(); spyCur = undefined; spy(); });
     };
-    if (window.ResizeObserver) new ResizeObserver(onResize).observe($('#landscape'));
+    if (window.ResizeObserver) { const ro = new ResizeObserver(onResize); ro.observe($('#landscape')); ro.observe($('#legend')); }
     else window.addEventListener('resize', onResize);
-    lastW = $('#landscape').clientWidth;
+    lastKey = sizeKey();
 
     // 跟随系统深浅色，除非访客自己选过
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -1054,9 +998,8 @@
 
   /* ---------- 启动 ---------- */
   renderDecor();
-  layoutLandscape();
-  drawField();
   renderAll();
+  refreshLandscape();   // 放在文字渲染之后：宽屏时地形图的高度要对齐左边那三行
   wire();
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => { spyCur = undefined; spy(); });
 })();
